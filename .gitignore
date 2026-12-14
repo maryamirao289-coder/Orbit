@@ -56,3 +56,4 @@ app.*.map.json
 *.db-*
 
 /android/build/
+/android/.kotlin/
