@@ -1,7 +1,7 @@
 name: orbit
 description: 轨迹 · 离线个人记录
 publish_to: none
-version: 0.7.0+7
+version: 0.8.0+8
 environment:
   sdk: '>=3.13.0 <4.0.0'
 dependencies:

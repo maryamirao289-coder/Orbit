@@ -108,7 +108,8 @@ Future<DateTime?> calendar(BuildContext c, DateTime d) => showDatePicker(
 class Editor extends StatefulWidget {
   final Store store;
   final String? id;
-  const Editor(this.store, {super.key, this.id});
+  final String? initialKind;
+  const Editor(this.store, {super.key, this.id, this.initialKind});
   @override
   State<Editor> createState() => _EditorState();
 }
@@ -135,7 +136,11 @@ class _EditorState extends State<Editor> {
           'time': hm(local),
           'offset': existing?['offset'] ?? local.timeZoneOffset.inMinutes,
           'star': existing?['star'] ?? 0,
-          'kind': existing?['kind'] ?? types.first,
+          'kind':
+              existing?['kind'] ??
+              (types.contains(widget.initialKind)
+                  ? widget.initialKind
+                  : types.first),
           'currency': existing?['currency'] ?? 'CNY',
           'price': existing?['amount'] == null
               ? ''
@@ -311,9 +316,21 @@ class _EditorState extends State<Editor> {
                   values['star'] = 1 - values['star'];
                   changed();
                 },
-                icon: Icon(
-                  values['star'] == 1 ? Icons.star : Icons.star_border,
-                  color: accent,
+                icon: AnimatedSwitcher(
+                  duration: Duration(
+                    milliseconds: MediaQuery.disableAnimationsOf(context)
+                        ? 0
+                        : 220,
+                  ),
+                  transitionBuilder: (child, a) =>
+                      ScaleTransition(scale: a, child: child),
+                  child: Icon(
+                    values['star'] == 1 ? Icons.star : Icons.star_border,
+                    key: ValueKey(values['star']),
+                    color: values['star'] == 1
+                        ? const Color(0xffffcd80)
+                        : muted,
+                  ),
                 ),
               ),
               FilledButton(

@@ -1,4 +1,4 @@
-# Orbit 0.7.0 · 2026-12-14
+# Orbit 0.8.0 · 2026-12-14
 
 已实现第 0–7 阶段的可运行主流程。仍需双端实机与发布前验证，不作为已完成全面验收的正式发行版。项目根目录的 README 记录构建和启动方法，docs/OPERATIONS.md 记录隐私、迁移和同步协议。
 
@@ -25,7 +25,13 @@
 
 优先在 Windows 和真实 Android 相互导入、配对和离线编辑，演练授权拒绝、附件缺失和退出重启。再按实际数据量优化大库快照与图片缓存，完成长期使用检查。保留现有用户数据和回退路径。
 
-## 本轮产物
+## 0.8.0 界面更新
+
+概览加入星轨山湖插画、照片封面、五类快捷记录与七日统计动效。调整时间轴、记忆列表、桌面详情、导航和收藏反馈。界面依赖现有资料库，无新增表或联网请求。四种尺寸的 Flutter 渲染图保存在 previews，照片来自独立演示库。
+
+本次静态分析和 15 项测试通过。dist/Orbit-0.8.0 包含 Windows x64 便携目录和 ZIP、Android 调试包以及 SHA256SUMS.txt。Windows 程序版本为 0.8.0+8，APK 版本为 0.8.0（8），通过 v2 签名校验。新版未做 Android 真机安装或双端联调。
+
+## 0.7.0 产物记录
 
 - dist/Orbit-Windows-x64/ 为实际启动的完整目录。dist/Orbit-Windows-x64.zip 为便携包，17,521,991 字节。
 - dist/Orbit-Android-debug.apk 为成功执行 flutter build apk --debug --no-pub 得到的调试包，176,909,089 字节。apksigner verify 通过 v2 验证。aapt 核对到 dev.orbit.orbit 0.7.0+7，最低 API 24，目标 API 36，支持 arm64-v8a、armeabi-v7a、x86_64。无 Android 真机安装或双端实测。

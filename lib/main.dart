@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:convert';
 import 'dart:isolate';
 
@@ -22,6 +23,7 @@ import 'data/sync.dart';
 import 'data/backup.dart';
 import 'features/editor.dart';
 part 'features/link.dart';
+part 'features/design.dart';
 part 'features/world.dart';
 part 'features/knowledge.dart';
 part 'features/archive.dart';
@@ -82,6 +84,7 @@ class _OrbitState extends State<Orbit> {
               builder: (c, ref, _) => Editor(
                 ref.read(libraries).current,
                 id: state.extra as String?,
+                initialKind: state.uri.queryParameters['kind'],
               ),
             ),
           ),
@@ -131,7 +134,25 @@ class _OrbitState extends State<Orbit> {
           borderSide: BorderSide.none,
         ),
       ),
-      chipTheme: const ChipThemeData(showCheckmark: false),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(60, 44),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: accent,
+        foregroundColor: bg,
+      ),
+      chipTheme: const ChipThemeData(
+        showCheckmark: false,
+        backgroundColor: surface,
+        selectedColor: Color(0xff294662),
+        side: BorderSide.none,
+        shape: StadiumBorder(),
+      ),
       fontFamilyFallback: const [
         'Microsoft YaHei UI',
         'Microsoft YaHei',
@@ -254,10 +275,16 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> edit([String? id]) async {
+  Future<void> edit([String? id, String? kind]) async {
     if (busy || !mounted || writing) return;
     writing = true;
-    final result = await context.push<String>('/write', extra: id);
+    final result = await context.push<String>(
+      Uri(
+        path: '/write',
+        queryParameters: kind == null ? null : {'kind': kind},
+      ).toString(),
+      extra: id,
+    );
     writing = false;
     if (!mounted) return;
     if (result != null) {
@@ -331,21 +358,6 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
                     child: const Text('锁定'),
                   ),
                 ),
-              if (lib.demo)
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        '演示空间 · 数据独立',
-                        style: TextStyle(color: Colors.amber),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: busy ? null : toggleDemo,
-                      child: const Text('退出演示'),
-                    ),
-                  ],
-                ),
               if (tab == 0)
                 ...overview(
                   width -
@@ -401,101 +413,44 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
             body: SafeArea(
               child: Row(
                 children: [
-                  if (desktop)
-                    Container(
-                      width: width >= 1050 ? 196 : 112,
-                      color: surface,
-                      child: ListView(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 24,
-                        ),
-                        children: [
-                          Wrap(
-                            alignment: WrapAlignment.center,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            spacing: 8,
-                            children: [
-                              Image.asset(mark, width: 42, height: 42),
-                              if (width >= 1050)
-                                const Text(
-                                  'Orbit',
-                                  style: TextStyle(
-                                    fontSize: 24,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 36),
-                          for (int i = 0; i < sections.length; i++)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 6),
-                              child: Material(
-                                color: tab == i
-                                    ? const Color(0xff243546)
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(12),
-                                child: InkWell(
-                                  onTap: busy ? null : () => go(i),
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(
-                                      vertical: 14,
-                                    ),
-                                    child: Wrap(
-                                      alignment: WrapAlignment.center,
-                                      crossAxisAlignment:
-                                          WrapCrossAlignment.center,
-                                      spacing: 10,
-                                      children: [
-                                        Icon(
-                                          symbols[i],
-                                          color: tab == i ? accent : muted,
-                                        ),
-                                        Text(
-                                          sections[i],
-                                          style: TextStyle(
-                                            color: tab == i ? accent : muted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const SizedBox(height: 26),
-                          FilledButton(
-                            onPressed: busy ? null : () => edit(),
-                            style: FilledButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                              ),
-                              minimumSize: const Size(60, 48),
-                            ),
-                            child: Text(width >= 1050 ? '＋ 新建' : '新建'),
-                          ),
-                        ],
-                      ),
-                    ),
+                  if (desktop) rail(width >= 1050),
                   Expanded(
                     child: Column(
                       children: [
                         AppBar(
                           automaticallyImplyLeading: false,
+                          toolbarHeight: desktop ? 70 : 56,
+                          titleSpacing: desktop ? 32 : 18,
+                          centerTitle: false,
                           leading: drill != null
                               ? BackButton(onPressed: () => go(origin))
                               : !desktop && tab >= 4
                               ? BackButton(onPressed: () => go(0))
                               : null,
                           title: Text(
-                            drill != null ? caption : sections[tab],
+                            drill != null
+                                ? caption
+                                : !desktop && tab == 0
+                                ? 'Orbit'
+                                : sections[tab],
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 19,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
                           actions: [
+                            if (lib.demo)
+                              TextButton.icon(
+                                onPressed: busy ? null : toggleDemo,
+                                icon: const Icon(
+                                  Icons.circle,
+                                  size: 7,
+                                  color: Color(0xffffcc8d),
+                                ),
+                                label: const Text('退出演示'),
+                              ),
                             if (sampling != null)
                               IconButton(
                                 tooltip: '正在采集，点击暂停',
@@ -505,22 +460,42 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
                                   color: Colors.amber,
                                 ),
                               ),
-                            IconButton(
-                              onPressed: busy ? null : find,
-                              tooltip: '搜索 Ctrl+K',
-                              icon: const Icon(Icons.search),
-                            ),
+                            if (desktop)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  backgroundColor: surface,
+                                  foregroundColor: muted,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                  ),
+                                ),
+                                onPressed: busy ? null : find,
+                                icon: const Icon(Icons.search, size: 19),
+                                label: const Text('搜索记录      Ctrl + K'),
+                              )
+                            else
+                              IconButton(
+                                onPressed: busy ? null : find,
+                                tooltip: '搜索 Ctrl+K',
+                                icon: const Icon(Icons.search),
+                              ),
                             if (!desktop)
                               IconButton(
                                 onPressed: busy ? null : () => go(4),
                                 tooltip: '设置',
                                 icon: const Icon(Icons.settings_outlined),
                               ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: desktop ? 32 : 8),
                           ],
                         ),
                         if (busy) const LinearProgressIndicator(),
-                        Expanded(child: content),
+                        Expanded(
+                          child: reveal(context, (
+                            tab,
+                            lib.demo,
+                            caption,
+                          ), content),
+                        ),
                       ],
                     ),
                   ),
@@ -529,16 +504,21 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
                       width: 380,
                       child: ColoredBox(
                         color: surface,
-                        child: detail(
+                        child: reveal(
+                          context,
                           selected!,
-                          () => setState(() => selected = null),
+                          detail(
+                            selected!,
+                            () => setState(() => selected = null),
+                          ),
+                          side: true,
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-            floatingActionButton: desktop || tab >= 4
+            floatingActionButton: desktop || tab >= 4 || tab == 0
                 ? null
                 : FloatingActionButton(
                     onPressed: busy ? null : () => edit(),
@@ -548,6 +528,10 @@ class _HomeState extends ConsumerState<Home> with WidgetsBindingObserver {
             bottomNavigationBar: desktop
                 ? null
                 : NavigationBar(
+                    height: 70,
+                    backgroundColor: const Color(0xff151920),
+                    indicatorColor: const Color(0xff263f59),
+                    animationDuration: motion(context, 260),
                     selectedIndex: tab < 4 ? tab : 0,
                     onDestinationSelected: busy ? null : (i) => go(i),
                     destinations: [

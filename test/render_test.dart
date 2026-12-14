@@ -59,6 +59,26 @@ void main() {
       ),
     );
     await t.pumpAndSettle();
+    Future<void> capture(String name) async {
+      final frame =
+          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      await t.runAsync(() async {
+        final image = await frame.toImage();
+        final data = await image.toByteData(format: ui.ImageByteFormat.png);
+        Directory('build/screens').createSync(recursive: true);
+        File('build/screens/$name.png')
+            .writeAsBytesSync(data!.buffer.asUint8List());
+        image.dispose();
+      });
+    }
+
+    if (shots) {
+      await t.runAsync(() async {
+        await Future<void>.delayed(const Duration(milliseconds: 180));
+      });
+      await t.pumpAndSettle();
+      await capture('welcome');
+    }
     await t.tap(find.text('看看独立演示空间'));
     await t.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 200));
@@ -81,16 +101,7 @@ void main() {
           });
           await t.pumpAndSettle();
         }
-        final frame =
-            key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-        await t.runAsync(() async {
-          final image = await frame.toImage();
-          final data = await image.toByteData(format: ui.ImageByteFormat.png);
-          Directory('build/screens').createSync(recursive: true);
-          File('build/screens/${size.width.toInt()}.png')
-              .writeAsBytesSync(data!.buffer.asUint8List());
-          image.dispose();
-        });
+        await capture(size.width.toInt().toString());
       }
       expect(t.takeException(), isNull);
     }
@@ -98,6 +109,7 @@ void main() {
     await t.pumpAndSettle();
     expect(lib.demo, false);
     expect(lib.current.count(Filter()), 0);
+    if (shots) await capture('welcome-mobile');
     await t.pumpWidget(const SizedBox());
   });
 }

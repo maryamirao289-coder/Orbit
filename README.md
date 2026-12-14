@@ -1,11 +1,15 @@
-# Orbit · 轨迹 0.7.0
+# Orbit · 轨迹 0.8.0
+
+[桌面首次打开](docs/previews/welcome.png) · [桌面演示](docs/previews/1440.png) · [手机首次打开](docs/previews/welcome-mobile.png) · [手机演示](docs/previews/412.png)
+
+概览封面使用资料库中最新的照片，无照片时显示星轨山湖插画。点日期下的记录数进入今天的时间轴，点照片标签查看原记录。五种快捷入口会预选类型，有草稿时优先恢复草稿。页面进入、收藏、侧栏和七日统计的动效跟随系统减少动画设置。
 
 个人离线日记、技术笔记、旅行和支出记录工具。无需账号。Windows x64 和 Android 使用同一套 Flutter 代码。实际构建和验证范围见 [开发状态](docs/STATUS.md)。
 
 ## 使用
 
-- Windows 解压 dist/Orbit-Windows-x64.zip，保持同目录的 DLL 和 data 完整，打开 orbit.exe。也可在解压后的目录运行 .\install.ps1，脚本仅复制到当前用户的 Programs 目录并建立开始菜单快捷方式。已有安装时先关闭程序并另存旧程序目录。缺少运行库时需安装 Microsoft Visual C++ x64 运行库。
-- Android 用调试包 dist/Orbit-Android-debug.apk 做内部试用。仅在构建成功后才有此文件。调试签名不适合正式分发。更新签名前先备份，卸载会删除应用私有数据。
+- Windows 解压 dist/Orbit-0.8.0/Orbit-Windows-x64.zip，保持同目录的 DLL 和 data 完整，打开 orbit.exe。也可在解压后的目录运行 .\install.ps1，脚本仅复制到当前用户的 Programs 目录并建立开始菜单快捷方式。已有安装时先关闭程序并另存旧程序目录。缺少运行库时需安装 Microsoft Visual C++ x64 运行库。
+- Android 用调试包 dist/Orbit-0.8.0/Orbit-Android-debug.apk 做内部试用。仅在构建成功后才有此文件。调试签名不适合正式分发。更新签名前先备份，卸载会删除应用私有数据。
 - 首次打开点「看看独立演示空间」。示例东京照片为 AI 合成，演示库不参与个人库统计。点击「退出演示」回到个人库。没有照片也能离线记录。
 - Ctrl+N 新建，Ctrl+S 保存，Ctrl+K 搜索，Esc 关闭。编辑器自动写入草稿，离开后重新打开相同条目即可恢复，点「丢弃草稿」清除。技术笔记支持 Markdown 预览、围栏代码和 [[标题]] 或 [[UUID]] 链接。附件只作数据读取。
 - 按记录当时的日期聚合。更改 UTC 偏移时保留输入的钟表时间。按 UTC 和 UUID 排序，跨时区旅行时当天分组可能分段。金额以整数存储，日元等不允许小数，货币不自动折算。删除后回收站可恢复，二次确认清除会删除无人引用的副本。
@@ -62,7 +66,7 @@ flutter build windows --no-pub
 flutter build apk --debug --no-pub
 ~~~
 
-直接构建输出位于 build/windows/x64/runner/Release 及 build/app/outputs/flutter-apk。脚本另在 dist 整理便携包。不要提交 APK、构建缓存、个人资料或签名密钥。
+直接构建输出位于 build/windows/x64/runner/Release 及 build/app/outputs/flutter-apk。脚本另在 dist/Orbit-0.8.0 整理便携包。不要提交 APK、构建缓存、个人资料或签名密钥。
 
 ## 三分钟验收
 

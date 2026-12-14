@@ -31,70 +31,98 @@ Widget heading(String title, {Widget? action}) => Padding(
     ],
   ),
 );
-Widget panel(Widget child) => Container(
-  padding: const EdgeInsets.all(16),
-  decoration: BoxDecoration(
-    color: surface,
-    borderRadius: BorderRadius.circular(18),
-  ),
-  child: child,
+Widget panel(Widget child) => Material(
+  color: surface,
+  borderRadius: BorderRadius.circular(18),
+  child: Padding(padding: const EdgeInsets.all(16), child: child),
 );
 const subtle = TextStyle(color: muted, fontSize: 13);
 
 extension _Views on _HomeState {
   Widget row(RowData e) {
+    final (icon, tint) = kinds[e['kind']] ?? kinds.values.first;
     final info = [
       e['kind'],
       if (e['place'] != '') e['place'],
       if (e['tags'] != null) e['tags'],
       if (e['amount'] != null)
-        '${money(e['amount'], e['currency'])} ${e['currency']}',
+        "${money(e['amount'], e['currency'])} ${e['currency']}",
     ].join('  ·  ');
-    return InkWell(
-      onTap: () => open(e['id']),
-      borderRadius: BorderRadius.circular(12),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              hm(wall(e)),
-              style: const TextStyle(
-                color: accent,
-                fontFeatures: [FontFeature.tabularFigures()],
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${e['star'] == 1 ? "★  " : ""}${summary(e)}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 9),
+      child: Material(
+        color: selected == e['id'] ? const Color(0xff223247) : surface,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          onTap: () => open(e['id']),
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 14),
+            child: Row(
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: tint.withValues(alpha: .105),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(icon, color: tint, size: 20),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      hm(wall(e)),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: muted,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        summary(e),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        info,
+                        style: subtle,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                  ),
+                ),
+                if (e['star'] == 1)
+                  const Padding(
+                    padding: EdgeInsets.only(left: 6),
+                    child: Icon(
+                      Icons.star_rounded,
+                      color: Color(0xffffce80),
+                      size: 19,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    info,
-                    style: subtle,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
+                if (e['cover'] != null)
+                  Padding(
+                    padding: const EdgeInsets.only(left: 10),
+                    child: photo(s, e['cover'], size: 60),
                   ),
-                ],
-              ),
+              ],
             ),
-            if (e['cover'] != null)
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: photo(s, e['cover'], size: 58),
-              ),
-          ],
+          ),
         ),
       ),
     );
@@ -424,192 +452,224 @@ extension _Views on _HomeState {
       r"select * from entries where deleted is null and json_extract(meta,'$.due')<=? and json_extract(meta,'$.due') is not null order by day desc limit 3",
       [today],
     );
+    final banner = sky(
+      d,
+      cover,
+      all == 0,
+      birthday,
+      draft,
+      counts.last,
+      () => go(1, title: '今天', filter: now),
+    );
+    if (all == 0) return [banner, heading('快速记录'), starters(draft)];
     final primary = <Widget>[
-      Text(
-        '今天 · ${d.month} 月 ${d.day} 日',
-        style: const TextStyle(fontSize: 27, fontWeight: FontWeight.w600),
-      ),
-      if (birthday != null)
-        Text(
-          '人生第 ${d.difference(DateTime.parse('${birthday}T00:00Z')).inDays + 1} 天',
-          style: subtle,
-        ),
       for (final note in due)
         ListTile(
-          leading: const Icon(Icons.mail_outline),
+          leading: const Icon(Icons.mail_outline, color: accent),
           title: Text('时间胶囊已到期 · ${note['title']}'),
           onTap: () => open(note['id']),
         ),
-      const SizedBox(height: 15),
-      Material(
-        color: surface,
-        borderRadius: BorderRadius.circular(16),
-        child: ListTile(
-          minTileHeight: 70,
-          leading: const Icon(Icons.edit_outlined, color: accent),
-          title: Text(
-            draft
-                ? '继续上次的草稿'
-                : all == 0
-                ? '记下第一件事'
-                : '这一刻，想记下什么？',
-            style: const TextStyle(color: muted),
-          ),
-          trailing: const Icon(Icons.add, color: accent),
-          onTap: () => edit(),
-        ),
-      ),
-      if (all == 0 && !lib.demo && s.vault == null)
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            onPressed: busy ? null : toggleDemo,
-            icon: const Icon(Icons.explore_outlined),
-            label: const Text('看看独立演示空间'),
-          ),
-        ),
+      shortcuts(draft),
       heading(
         '最近记录',
-        action: TextButton(
-          onPressed: () => go(1, title: '今天', filter: now),
-          child: Text('今天 ${counts.last} 条  ›'),
-        ),
+        action: TextButton(onPressed: () => go(1), child: Text('全部 $all 条  ›')),
       ),
-      if (recent.isEmpty) const Text('还没有记录', style: subtle),
-      for (final e in recent) ...[
-        if (e['day'] != today) Text(e['day'], style: subtle),
-        row(e),
-      ],
-      if (cover != null) ...[
-        heading('最近照片'),
-        InkWell(
-          onTap: () => open(cover['id']),
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(16),
-            child: AspectRatio(
-              aspectRatio: 2.3,
-              child: Image(
-                image: managed(s, cover['hash'], 1080),
-                fit: BoxFit.cover,
-
-                errorBuilder: (_, a, b) =>
-                    const Center(child: Text('附件缺失或无法读取')),
-              ),
-            ),
+      for (int i = 0; i < recent.length; i++) ...[
+        if (recent[i]['day'] != today &&
+            (i == 0 || recent[i - 1]['day'] != recent[i]['day']))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8, top: 4),
+            child: Text(dateLabel(recent[i]['day']), style: subtle),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          [cover['day'], cover['place']].where((v) => v != '').join('   ·   '),
-          style: subtle,
-        ),
+        row(recent[i]),
       ],
     ];
-    final sections = <String, List<Widget>>{
-      '近七天': [
-        heading('近七天'),
-        panel(
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (int i = 0; i < 7; i++)
+    Widget card(
+      String title,
+      IconData icon,
+      List<Widget> children, {
+      String? value,
+    }) => Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: panel(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: accent, size: 19),
+                const SizedBox(width: 9),
                 Expanded(
-                  child: InkWell(
-                    onTap: () =>
-                        go(1, title: days[i], filter: Filter()..date = days[i]),
-                    child: Column(
-                      children: [
-                        FittedBox(child: Text('${counts[i]}', style: subtle)),
-                        const SizedBox(height: 6),
-                        Container(
-                          width: 20,
-                          height: peak == 0 ? 2 : 2 + 68 * counts[i] / peak,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(5),
-                            color: counts[i] == 0
-                                ? muted
-                                : i == 6
-                                ? accent
-                                : const Color(0xff507fa8),
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        FittedBox(
-                          child: Text(
-                            i == 6 ? '今天' : days[i].substring(8),
-                            style: subtle,
-                          ),
-                        ),
-                      ],
+                  child: Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-            ],
-          ),
-        ),
-      ],
-      '本月支出': [
-        heading('本月支出'),
-        if (expenses.isEmpty) const Text('本月暂无支出', style: subtle),
-        Wrap(
-          spacing: 12,
-          runSpacing: 8,
-          children: [
-            for (final r in expenses)
-              ActionChip(
-                label: Text(
-                  '${r['currency']}   ${money(r['total'], r['currency'])}',
-                ),
-                onPressed: () => go(
-                  1,
-                  title: '$month · ${r['currency']}',
-                  filter: Filter()
-                    ..month = month
-                    ..currency = r['currency'],
-                ),
-              ),
+                if (value != null) Text(value, style: subtle),
+              ],
+            ),
+            const SizedBox(height: 15),
+            ...children,
           ],
         ),
-      ],
-      '最近地点': [
-        heading('最近地点'),
-        if (locations.isEmpty) const Text('还没有地点', style: subtle),
-        for (final place in locations) placeRow(place),
-      ],
-      '历史上的今天': [
-        heading(
-          '历史上的今天',
-          action: TextButton(
-            onPressed: () => go(1, title: '历史上的今天', filter: history),
-            child: Text('$anniversary 条  ›'),
-          ),
-        ),
-        for (final e in s.list(history, limit: 3)) row(e),
-      ],
-    };
-    final stats = [for (final name in order(s)) ...sections[name]!];
-    if (!split) return [...primary, ...stats];
-    return [
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 6,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: primary,
-            ),
-          ),
-          const SizedBox(width: 44),
-          Expanded(
-            flex: 4,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: stats,
+      ),
+    );
+    final sections = <String, Widget>{
+      '近七天': card(
+        '近七天',
+        Icons.bar_chart_rounded,
+        value: '共 ${counts.reduce((a, b) => a + b)} 条',
+        [
+          TweenAnimationBuilder<double>(
+            duration: motion(context, 680),
+            tween: Tween(begin: 0, end: 1),
+            builder: (_, t, _) => Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (int i = 0; i < 7; i++)
+                  Expanded(
+                    child: InkWell(
+                      onTap: () => go(
+                        1,
+                        title: days[i],
+                        filter: Filter()..date = days[i],
+                      ),
+                      child: Column(
+                        children: [
+                          FittedBox(child: Text('${counts[i]}', style: subtle)),
+                          const SizedBox(height: 6),
+                          Container(
+                            width: 22,
+                            height: peak == 0
+                                ? 4
+                                : 4 +
+                                      60 *
+                                          counts[i] /
+                                          peak *
+                                          Curves.easeOutCubic.transform(
+                                            (t * 1.5 - i * .08).clamp(0.0, 1.0),
+                                          ),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              color: counts[i] == 0
+                                  ? const Color(0xff394453)
+                                  : null,
+                              gradient: counts[i] == 0
+                                  ? null
+                                  : LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: i == 6
+                                          ? const [
+                                              Color(0xffade9ff),
+                                              Color(0xff659bf4),
+                                            ]
+                                          : const [
+                                              Color(0xff7e9cc9),
+                                              Color(0xff445b84),
+                                            ],
+                                    ),
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          FittedBox(
+                            child: Text(
+                              i == 6
+                                  ? '今天'
+                                  : '周${"一二三四五六日"[DateTime.parse(days[i]).weekday - 1]}',
+                              style: subtle,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ],
       ),
+      '本月支出': card('本月支出', Icons.account_balance_wallet_outlined, [
+        if (expenses.isEmpty) const Text('本月暂无支出', style: subtle),
+        for (final r in expenses)
+          InkWell(
+            onTap: () => go(
+              1,
+              title: '$month · ${r['currency']}',
+              filter: Filter()
+                ..month = month
+                ..currency = r['currency'],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  Text(r['currency'], style: subtle),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      money(r['total'], r['currency']),
+                      style: const TextStyle(
+                        fontSize: 23,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right, color: muted),
+                ],
+              ),
+            ),
+          ),
+      ]),
+      '最近地点': card('最近地点', Icons.public_rounded, [
+        if (locations.isEmpty) const Text('还没有地点', style: subtle),
+        for (final place in locations) placeRow(place),
+      ]),
+      '历史上的今天': Column(
+        children: [
+          heading(
+            '历史上的今天',
+            action: TextButton(
+              onPressed: () => go(1, title: '历史上的今天', filter: history),
+              child: Text('$anniversary 条  ›'),
+            ),
+          ),
+          for (final e in s.list(history, limit: 3)) row(e),
+        ],
+      ),
+    };
+    final stats = [for (final name in order(s)) sections[name]!];
+    return [
+      banner,
+      const SizedBox(height: 22),
+      if (!split) ...[
+        ...primary,
+        const SizedBox(height: 14),
+        ...stats,
+      ] else
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 63,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: primary,
+              ),
+            ),
+            const SizedBox(width: 26),
+            Expanded(
+              flex: 37,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: stats,
+              ),
+            ),
+          ],
+        ),
     ];
   }
 

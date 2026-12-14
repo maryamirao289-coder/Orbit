@@ -39,6 +39,6 @@ if($Windows){
 if($Android){
  flutter build apk --debug --no-pub
  Invoke-OrbitCheck 'APK'
- New-Item -ItemType Directory -Path dist -Force|Out-Null
- Copy-Item -LiteralPath 'build\app\outputs\flutter-apk\app-debug.apk' -Destination 'dist\Orbit-Android-debug.apk'
+ New-Item -ItemType Directory -Path 'dist\Orbit-0.8.0' -Force|Out-Null
+ Copy-Item -LiteralPath 'build\app\outputs\flutter-apk\app-debug.apk' -Destination 'dist\Orbit-0.8.0\Orbit-Android-debug.apk'
 }
